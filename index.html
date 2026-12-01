@@ -261,6 +261,7 @@
         <div class="spacer"></div>
         <button type="button" id="btn-sound" aria-pressed="true">🔊 サウンド ON</button>
         <button type="button" id="btn-pause">⏸ 一時停止</button>
+        <button type="button" id="btn-home">🏠 タイトル</button>
       </div>
 
       <!-- Stage -->
@@ -313,12 +314,14 @@
           <div class="final-score" id="final-score">0</div>
           <p class="final-meta" id="final-meta"></p>
           <button type="button" class="big-btn" id="btn-retry">↻ もう一度挑戦</button>
+          <button type="button" class="sub-btn" id="btn-title-over">🏠 タイトルに戻る</button>
         </div>
 
         <div class="overlay" id="ov-pause" hidden>
           <p class="game-title">PAUSE</p>
           <p class="game-sub">一時停止中です</p>
           <button type="button" class="big-btn" id="btn-resume">▶ 再開する</button>
+          <button type="button" class="sub-btn" id="btn-title-pause">🏠 タイトルに戻る</button>
         </div>
       </div>
 
@@ -375,6 +378,9 @@
       </section>
     </main>
 
+    <!-- BGM（音源を埋め込み済み／ループ再生） -->
+    <audio id="bgm" loop preload="auto" src="bgm.mp3"></audio>
+
     <script>
       'use strict';
       /* ============================================================
@@ -400,6 +406,18 @@
       var creditsRoll = document.getElementById('credits-roll');
       var btnPause = document.getElementById('btn-pause');
       var btnSound = document.getElementById('btn-sound');
+      var bgm = document.getElementById('bgm');
+      if (bgm) bgm.volume = 0.35; // BGMは気持ち音量少なめ
+      function bgmPlay() {
+        if (!bgm || !soundOn) return;
+        var pr = bgm.play();
+        if (pr && pr.catch) pr.catch(function () {});
+      }
+      function bgmStop(resetPos) {
+        if (!bgm) return;
+        bgm.pause();
+        if (resetPos) { try { bgm.currentTime = 0; } catch (e) {} }
+      }
 
       /* ---------- セリフ集 ---------- */
       var FAN_LINES = [
@@ -1068,7 +1086,24 @@
         ovThanks.hidden = true;
         btnPause.textContent = '⏸ 一時停止';
         sfx.start();
+        bgmStop(true);
+        bgmPlay();
       }
+      /* ---------- タイトル（最初のメニュー）に戻る ---------- */
+      function showTitle() {
+        bgmStop(true);
+        reset();
+        state = 'title';
+        ovTitle.hidden = false;
+        ovOver.hidden = true;
+        ovPause.hidden = true;
+        ovThanks.hidden = true;
+        btnPause.textContent = '⏸ 一時停止';
+        setWarn(false, 'スタートボタンを押すと、自動で走り始めます。');
+      }
+      document.getElementById('btn-home').addEventListener('click', showTitle);
+      document.getElementById('btn-title-over').addEventListener('click', showTitle);
+      document.getElementById('btn-title-pause').addEventListener('click', showTitle);
       document.getElementById('btn-start').addEventListener('click', function () { startGame(false); });
       document.getElementById('btn-start-hard').addEventListener('click', function () { startGame(true); });
       document.getElementById('btn-retry').addEventListener('click', function () { startGame(hardMode); });
@@ -1093,20 +1128,21 @@
       document.getElementById('btn-thanks').addEventListener('click', openThanks);
       document.getElementById('btn-thanks-close').addEventListener('click', closeThanks);
       document.getElementById('btn-resume').addEventListener('click', function () {
-        if (state === 'paused') { state = 'playing'; ovPause.hidden = true; btnPause.textContent = '⏸ 一時停止'; }
+        if (state === 'paused') { state = 'playing'; ovPause.hidden = true; btnPause.textContent = '⏸ 一時停止'; bgmPlay(); }
       });
       btnPause.addEventListener('click', function () {
         if (state === 'playing') {
-          state = 'paused'; ovPause.hidden = false; btnPause.textContent = '▶ 再開';
+          state = 'paused'; ovPause.hidden = false; btnPause.textContent = '▶ 再開'; bgmStop(false);
         } else if (state === 'paused') {
-          state = 'playing'; ovPause.hidden = true; btnPause.textContent = '⏸ 一時停止';
+          state = 'playing'; ovPause.hidden = true; btnPause.textContent = '⏸ 一時停止'; bgmPlay();
         }
       });
       btnSound.addEventListener('click', function () {
         soundOn = !soundOn;
         btnSound.textContent = soundOn ? '🔊 サウンド ON' : '🔇 サウンド OFF';
         btnSound.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
-        if (soundOn) sfx.fan();
+        if (soundOn) { sfx.fan(); if (state === 'playing' || state === 'over') bgmPlay(); }
+        else bgmStop(false);
       });
       document.addEventListener('keydown', function (e) {
         if (e.key === ' ' || e.key === 'Enter') {
