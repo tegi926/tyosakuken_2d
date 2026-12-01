@@ -123,6 +123,51 @@
         box-shadow: 0 5px 0 #8f2718;
       }
       .big-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #8f2718; }
+      .title-btns { display: flex; flex-wrap: wrap; gap: 10px 12px; justify-content: center; align-items: center; }
+      .sub-btn {
+        appearance: none; cursor: pointer;
+        background: rgba(255, 247, 234, .10); color: #ffe9c9;
+        border: 2px solid var(--gold);
+        font: inherit; font-weight: 800; font-size: 1.05rem;
+        padding: 10px 28px; min-height: 52px; border-radius: 999px;
+        box-shadow: 0 5px 0 rgba(120, 74, 8, .85);
+      }
+      .sub-btn:hover { background: rgba(231, 154, 18, .28); }
+      .sub-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(120, 74, 8, .85); }
+      .sub-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+      /* ---------- Special Thanks（エンドロール） ---------- */
+      .overlay.credits { background: rgba(10, 6, 4, .93); justify-content: flex-start; gap: 12px; }
+      .credits-window {
+        position: relative; flex: 1 1 auto; width: 100%; min-height: 0; overflow: hidden;
+        -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 12%, #000 88%, transparent 100%);
+        mask-image: linear-gradient(to bottom, transparent 0, #000 12%, #000 88%, transparent 100%);
+      }
+      .credits-roll {
+        position: absolute; left: 0; right: 0; top: 100%;
+        display: flex; flex-direction: column; align-items: center; gap: 14px;
+        padding: 0 12px; text-align: center;
+        animation: credits-scroll 20s linear infinite;
+      }
+      @keyframes credits-scroll {
+        0% { top: 100%; }
+        100% { top: -130%; }
+      }
+      .credits-roll .credits-heading {
+        font-family: "DotGothic16", monospace; font-size: clamp(1.6rem, 5.5vw, 2.6rem);
+        color: #ffd23e; margin: 0 0 6px; letter-spacing: .06em;
+        text-shadow: 3px 3px 0 #b3372a;
+      }
+      .credits-roll .credits-sub { margin: 0; font-size: clamp(.85rem, 2.6vw, 1rem); font-weight: 700; color: #ffe9c9; }
+      .credits-roll .credit-name {
+        margin: 0; font-family: "DotGothic16", monospace;
+        font-size: clamp(1.15rem, 4vw, 1.7rem); color: #fff7ea; letter-spacing: .04em;
+      }
+      .credits-roll .credits-end { margin: 10px 0 0; font-weight: 800; font-size: clamp(1rem, 3.4vw, 1.3rem); color: #fff7ea; }
+      .credits-roll .credits-end-en {
+        margin: 0; font-family: "DotGothic16", monospace;
+        font-size: clamp(.9rem, 3vw, 1.15rem); color: #ffd23e; letter-spacing: .12em;
+      }
       .overlay .mini-rules { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 2px; }
       .overlay .mini-rules span {
         font-size: .78rem; font-weight: 700; padding: 5px 12px; border-radius: 999px;
@@ -190,9 +235,13 @@
         .overlay .final-score { font-size: 1.7rem; }
         .overlay .final-meta { font-size: .78rem; }
         .big-btn { min-height: 44px; padding: 8px 22px; font-size: .95rem; }
+        .sub-btn { min-height: 44px; padding: 8px 22px; font-size: .95rem; }
       }
       @media (prefers-reduced-motion: reduce) {
         .big-btn:active { transform: none; }
+        .sub-btn:active { transform: none; }
+        .credits-roll { animation: none; position: static; }
+        .credits-window { overflow-y: auto; -webkit-mask-image: none; mask-image: none; }
       }
     </style>
   </head>
@@ -226,7 +275,28 @@
             <span class="good">褒めてくれる人 → 通してあげる</span>
             <span>奪われるとライフ −1（3回で終了）</span>
           </div>
-          <button type="button" class="big-btn" id="btn-start">▶ ゲームスタート</button>
+          <div class="title-btns">
+            <button type="button" class="big-btn" id="btn-start">▶ ゲームスタート</button>
+            <button type="button" class="sub-btn" id="btn-thanks">★ Special Thanks</button>
+          </div>
+        </div>
+
+        <div class="overlay credits" id="ov-thanks" hidden>
+          <div class="credits-window">
+            <div class="credits-roll" id="credits-roll">
+              <p class="credits-heading">SPECIAL THANKS</p>
+              <p class="credits-sub">このゲームの改善にご協力いただいた皆様</p>
+              <!-- ★協力者のお名前は、この下に1名ずつ追加します -->
+              <div id="credits-names">
+                <p class="credit-name">kinnekokun</p>
+              </div>
+              <p class="credits-sub">応援してくださった皆様</p>
+              <p class="credits-sub">遊んでくださった皆様</p>
+              <p class="credits-end">ありがとうございました！</p>
+              <p class="credits-end-en">THANK YOU FOR PLAYING!</p>
+            </div>
+          </div>
+          <button type="button" class="big-btn" id="btn-thanks-close">← タイトルに戻る</button>
         </div>
 
         <div class="overlay" id="ov-over" hidden>
@@ -309,6 +379,8 @@
       var ovTitle  = document.getElementById('ov-title');
       var ovOver   = document.getElementById('ov-over');
       var ovPause  = document.getElementById('ov-pause');
+      var ovThanks = document.getElementById('ov-thanks');
+      var creditsRoll = document.getElementById('credits-roll');
       var btnPause = document.getElementById('btn-pause');
       var btnSound = document.getElementById('btn-sound');
 
@@ -329,7 +401,7 @@
       var HAIRS  = ['#3a2a1c', '#14100c', '#6b4a2a', '#8a8f96', '#b3543a', '#2c4a6b'];
 
       /* ---------- 状態 ---------- */
-      var state = 'title'; // title | playing | paused | over
+      var state = 'title'; // title | playing | paused | over | thanks
       var score, combo, bestCombo, lives, distance, elapsed, level;
       var scrollX, spawnTimer, noteTimer, shake, flashA, flashColor;
       var people, particles, floaters, notes;
@@ -948,11 +1020,32 @@
         ovTitle.hidden = true;
         ovOver.hidden = true;
         ovPause.hidden = true;
+        ovThanks.hidden = true;
         btnPause.textContent = '⏸ 一時停止';
         sfx.start();
       }
       document.getElementById('btn-start').addEventListener('click', startGame);
       document.getElementById('btn-retry').addEventListener('click', startGame);
+      /* ---------- Special Thanks ---------- */
+      function openThanks() {
+        if (state !== 'title') return;
+        state = 'thanks';
+        ovTitle.hidden = true;
+        ovThanks.hidden = false;
+        // ロールを先頭から再生し直す
+        creditsRoll.style.animation = 'none';
+        void creditsRoll.offsetWidth;
+        creditsRoll.style.animation = '';
+        if (soundOn) sfx.fan();
+      }
+      function closeThanks() {
+        if (state !== 'thanks') return;
+        state = 'title';
+        ovThanks.hidden = true;
+        ovTitle.hidden = false;
+      }
+      document.getElementById('btn-thanks').addEventListener('click', openThanks);
+      document.getElementById('btn-thanks-close').addEventListener('click', closeThanks);
       document.getElementById('btn-resume').addEventListener('click', function () {
         if (state === 'paused') { state = 'playing'; ovPause.hidden = true; btnPause.textContent = '⏸ 一時停止'; }
       });
@@ -974,7 +1067,8 @@
           if (state === 'title' && !ovTitle.hidden) { e.preventDefault(); startGame(); }
           else if (state === 'over' && !ovOver.hidden) { e.preventDefault(); startGame(); }
         }
-        if (e.key === 'Escape' && (state === 'playing' || state === 'paused')) btnPause.click();
+        if (e.key === 'Escape' && state === 'thanks') closeThanks();
+        else if (e.key === 'Escape' && (state === 'playing' || state === 'paused')) btnPause.click();
       });
 
       reset();
